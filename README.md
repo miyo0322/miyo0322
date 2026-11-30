@@ -1,5 +1,7 @@
 ## Hi there 👋
 
+[![GitHub Roast 评分卡](https://ghfind.com/api/card/mini/miyo0322?lang=zh&v=1796023847332)](https://ghfind.com/u/miyo0322)
+
 <!--
 **miyo0322/miyo0322** is a ✨ _special_ ✨ repository because its `README.md` (this file) appears on your GitHub profile.
 

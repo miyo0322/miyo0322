@@ -1,5 +1,7 @@
 ## Hi there 👋
 
+[![World of Miyo — open the interactive globe](./docs/preview.svg)](https://miyo0322.github.io/miyo0322/)
+
 [![GitHub Roast 评分卡](https://ghfind.com/api/card/mini/miyo0322?lang=zh&v=1796023847332)](https://ghfind.com/u/miyo0322)
 
 <!--

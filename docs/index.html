@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#101915">
+<meta name="description" content="An interactive dotted Earth by Miyo, inspired by the GitHub globe.">
+<title>World of Miyo · Interactive globe</title>
+<style>
+:root{color-scheme:dark;--bg:#101915;--panel:#101c17;--line:#384d43;--fg:#f3f2e7;--muted:#b1c0b5;--mint:#b9e7d0}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.5 system-ui,sans-serif}
+a{color:var(--mint);text-underline-offset:.25em}
+main{width:min(1320px,100%);margin:auto;padding:clamp(18px,5vw,74px)}
+nav,footer{display:flex;align-items:center;justify-content:space-between;gap:1rem;flex-wrap:wrap}
+nav{border-bottom:1px solid var(--line);padding-bottom:14px}
+small,.caps{font:600 11px/1.5 ui-monospace,monospace;letter-spacing:.15em;text-transform:uppercase}
+.caps{color:var(--mint)} footer,small,.muted{color:var(--muted)}
+.hero{display:grid;grid-template-columns:minmax(230px, .75fr) minmax(0,1.25fr);align-items:center;min-height:540px}
+h1{font-size:clamp(3rem,6.7vw,6.8rem);letter-spacing:-.075em;line-height:.91;margin:.22em 0;color:var(--fg);font-weight:640}
+.text p{max-width:29ch;margin:1.35rem 0 0}.visual{min-width:0}
+.stage{position:relative;width:100%;aspect-ratio:1.08;display:grid;place-items:center;isolation:isolate}
+.stage::before{content:"";position:absolute;inset:8%;border:1px solid #293e33;border-radius:50%;z-index:-1}
+canvas{display:block;width:100%;height:100%;border-radius:4px;touch-action:none;cursor:grab}
+canvas:active{cursor:grabbing}canvas:focus-visible,button:focus-visible,a:focus-visible{outline:2px solid var(--mint);outline-offset:4px}
+.controls{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:8px;margin:0 auto 22px}
+button{font:inherit;font-size:.87rem;color:var(--fg);background:var(--panel);border:1px solid var(--line);border-radius:5px;padding:.62rem .85rem;min-height:44px;cursor:pointer}
+button:hover{border-color:var(--mint)}button:disabled{opacity:.6;cursor:default}
+footer{border-top:1px solid var(--line);padding-top:16px;font-size:.79rem}footer p{margin:.15rem 0}
+.fallback{width:100%;height:auto}
+@media(max-width:680px){.hero{grid-template-columns:1fr;min-height:unset}.text{padding-top:2.6rem}.stage{aspect-ratio:1.06}.controls{margin-top:-3px}h1 br{display:none}footer{gap:4px}}
+</style>
+</head>
+<body>
+<main>
+<nav><span class="caps">Miyo / Open source</span><a href="https://github.com/miyo0322">Back to GitHub ↗</a></nav>
+<div class="hero">
+<header class="text"><span class="caps">01 / An interactive atlas</span><h1>World of<br> Miyo.</h1><p class="muted">A small corner of the open-source world, seen from orbit.</p></header>
+<section class="visual" aria-label="Interactive globe">
+<div class="stage"><canvas id="earth" tabindex="0" aria-label="Interactive dotted Earth. Drag with a mouse or finger, or rotate it with the arrow keys." aria-describedby="hint" role="img"></canvas></div>
+<div class="controls"><button id="spin" type="button" disabled>Pause rotation</button><button id="reset" type="button" disabled>Reset view</button><small id="hint">Drag or use arrow keys</small></div>
+<noscript><p>The interactive globe requires JavaScript.</p><img class="fallback" src="preview.svg" alt="Mint-colored dotted globe with arcs"></noscript>
+</section>
+</div>
+<footer><p>The arcs are illustrative, not contribution data.</p><p>Land data: <a href="https://www.naturalearthdata.com/downloads/110m-physical-vectors/">Natural Earth</a> · Inspiration: <a href="https://github.blog/engineering/how-we-built-the-github-globe/">The GitHub Blog</a></p></footer>
+</main>
+<script>
+'use strict';
+/* A 2° land mask sampled from Natural Earth 1:110m (public domain). */
+const land='ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff10cffffffffffffffffffffffffffffffffffffffff000efffffffffffffffffffffffffffffffffffffff100000fffffffff70010ffffffffffffffffffffffff300002fffffffff7000e0fffffffffffffffffffffffff000008ffffffff7000008ffffffffffffffffffffffff0000000ffff2ffff300000effffffffffffffffffffff10000000000c1200f000008ffffffffffffffffffffff700000000000000c700000008ffffffffcfffffffffff30000000000000003000000000008cfff1efffffffff00000000000000000300000000000008700040ff9ff700000000000000000040000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000c00000000000000000000000000000000000000000000e00000000000000000000000000000000000000000000700000000000000000000000000000000000000000000f00000000000000000100000000000000000000000000e10000000000000000000000000000000000000000000e10000000000000000000000000000c00000000000000c30000000000000000000000000800810000000000000e50000000000000000000000000c00030000000000000e70000000000000000000000000000060000000000000ef3000000000000000000000000f10020000000000000cf1000000000000000000000108f10010000000000000cff000000008f00000000000f0ef30000000000000000cff100000008f10000000000ffff70000000000000000cff10000000cf30000000008ffff700000000000000008ff30000000cf30000000008ffff700000000000000008ff30000000ef70100000008ffff300000000000000008fff0000000eff0300000008ffff100000000000000008fff3000000eff0300000000ffff101000000000000008fff3000000fff07000000008ff700000000000000000cfff3000000fff17000000008f7600000000000000000ffff7000000fff34000000000f3600200000000000000ffff7000000fff3400000000083200000000000000008ffff7000000eff3000000000000000000000000000008fffff000000fff3000000000110b0400000000000000cfffff100000fff3000000083008f0100000000000000efffff000000fff300000004080870000000000000000cffff3000008fff300000006e64d10000000000000000cfff7000000cfff700000003e18100000000000000000cfff10000008ffff00000081e500000000000000000008fff10000008ffff10000082c100000000000000000008fff0000061effff300000438100000000000000000008ff100000fffffff700040000010000000000000000005ff000008fffffff700050840000000000000000000080f000000cfffffffc000308c00100000000000000000c00000000cffffff71008308f14000000000000000000f00000000effffffb7008308f0400000000000000000f300000000cffffff9f10870ef040000000000000000c3304000000cffffff9f70cf0e7100000000000000000e1680000000effffffdf70ef3ff000000000000000000e1030000000cffffffeff0efffff40000000000000004f10000000008fffff7ef28ffffff3000000000000000af10200000008fffff7f7efffffff3000000000000000cf30200000000effffffbffffffff7000000000000000ffff100000000eff7feffffffffff7000000000000008ffff300000000cff000ffffffffff381000000000000cfffff000000008f7044ffffffffff32f000000000000efffff0000000081e20ff7efffffff76c000000000000ffffff00000000e304bff7efffffff120100000000000ffffff30000000c346fef7effffffff70100000000000ffffff70000000ef89f0c3ffffffffff1300000000000fffffff60000000efef9e3ffffffffff3000000000000fffffff38000000effffffffffffffff7200000000008effffff26000000efffffffffffffffff20000000000cffffffff3000000bfffffffffffffffff20000000000efffff9ff30000063fffffffffffffffff30100001000efffff9ff100000c140ffffffffffffff300700008008fffff10f70000008143efffffffffffff700f0000e10effff7087200000000e7cffffffffffffff1440008fbffffff708700c100000e7effffffffffffffff4f000fffffffff10c20e100000c7efffffffffffffffffffc8fffffffffb8f10f3087000f97dfffffffffffffffff70ffffffffff1e38ff100000eff7dffbfffffffffffff00fffdf7e4ab1f00fff100008ff0007bfffffffffffbf10810009f3ccf300fff500000c00028bffffff7ff31080000000711ded00cfff7000000000300cffff7300000000000000c15f300effff000000000c000eff3008b10000000000c004e3cffffff100040000000000600000000000000000068bf0ffffff0000f100000000c300000000000000000008effcfffff7000000000000020000000000000000000000ef100ff30000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000';
+const canvas=document.getElementById('earth'),ctx=canvas.getContext('2d'),spin=document.getElementById('spin'),reset=document.getElementById('reset');
+if(ctx){
+const rad=Math.PI/180, defaultLon=96, defaultLat=20, motion=matchMedia('(prefers-reduced-motion: reduce)');
+let lon=defaultLon,lat=defaultLat,running=!motion.matches,drag=null,frame=0,last=0,w=0,h=0,cx=0,cy=0,rr=0;
+const points=[];
+for(let i=0;i<90;i++)for(let j=0;j<180;j++){
+ const k=i*180+j;
+ if(parseInt(land[k>>2],16)&(1<<(k&3))) points.push(vec(-179+j*2,-89+i*2));
+}
+function vec(lon,lat){const l=lon*rad,p=lat*rad,c=Math.cos(p);return[c*Math.cos(l),c*Math.sin(l),Math.sin(p)];}
+const cities=[[117.28,34.21],[103.82,1.35],[139.69,35.68],[2.35,48.86],[-122.42,37.77],[151.21,-33.87],[77.21,28.61]].map(([l,p])=>vec(l,p));
+const arcs=[[0,1],[0,2],[0,3],[2,4],[1,5],[1,6],[2,5]].map(([a,b],index)=>{
+ const u=cities[a],v=cities[b],theta=Math.acos(Math.max(-1,Math.min(1,u.reduce((s,n,i)=>s+n*v[i],0)))),d=Math.sin(theta),lift=.15+theta*.075;
+ return {index,path:Array.from({length:45},(_,i)=>{const t=i/44,p=Math.sin((1-t)*theta)/d,q=Math.sin(t*theta)/d,f=1+lift*Math.sin(Math.PI*t);return u.map((n,j)=>(n*p+v[j]*q)*f);})};
+});
+function project(p,cl,sl,cp,sp){const facing=cl*p[0]+sl*p[1],x=-sl*p[0]+cl*p[1],y=-sp*facing+cp*p[2],z=cp*facing+sp*p[2];return[cx+rr*x,cy-rr*y,z,x*x+y*y];}
+function visible(p){return p[2]>.007||p[3]>1.001;}
+function paint(t){
+ if(!w||!h)return;
+ ctx.clearRect(0,0,w,h);
+ const a=lon*rad,b=lat*rad,cl=Math.cos(a),sl=Math.sin(a),cp=Math.cos(b),sp=Math.sin(b),pr=p=>project(p,cl,sl,cp,sp);
+ const sea=ctx.createRadialGradient(cx-.32*rr,cy-.46*rr,rr*.05,cx,cy,rr);
+ sea.addColorStop(0,'#27483d');sea.addColorStop(.7,'#132c24');sea.addColorStop(1,'#12231d');
+ ctx.beginPath();ctx.arc(cx,cy,rr,0,2*Math.PI);ctx.fillStyle=sea;ctx.fill();ctx.strokeStyle='#547e6d';ctx.lineWidth=1;ctx.stroke();
+ const sizes=[.54,.67,.82,1.03,1.19].map(x=>x*rr/210),colors=['#577a6e','#71988a','#84af9e','#a5cbbb','#c0e5d1'];
+ const bins=[[],[],[],[],[]];
+ for(const u of points){const [x,y,z]=pr(u);if(z>0)bins[Math.min(4,Math.floor(z*5))].push([x,y]);}
+ bins.forEach((bin,i)=>{ctx.fillStyle=colors[i];ctx.beginPath();let s=Math.max(.46,sizes[i]);for(const [x,y] of bin){ctx.moveTo(x+s,y);ctx.arc(x,y,s,0,2*Math.PI);}ctx.fill();});
+ for(const {path,index} of arcs){
+  const p=path.map(pr);
+  ctx.strokeStyle=index%3===2?'#e5d2a5':'#9ae2c4';ctx.lineWidth=1;ctx.globalAlpha=.6;ctx.beginPath();
+  for(let i=1;i<p.length;i++)if(visible(p[i])&&visible(p[i-1])){ctx.moveTo(p[i-1][0],p[i-1][1]);ctx.lineTo(p[i][0],p[i][1]);}
+  ctx.stroke();ctx.globalAlpha=1;
+  const marker=p[running?Math.floor((t/37+index*19)%44):15+(index%3)*5];
+  if(visible(marker)){ctx.fillStyle='#eeffed';ctx.beginPath();ctx.arc(marker[0],marker[1],2.05,0,2*Math.PI);ctx.fill();}
+ }
+ cities.forEach((u,i)=>{const [x,y,z]=pr(u);if(z<.025)return;ctx.fillStyle=i===0?'#f5d999':'#cdf5df';ctx.beginPath();ctx.arc(x,y,i===0?3.25:2.2,0,2*Math.PI);ctx.fill();if(i===0){ctx.strokeStyle='#f5d99999';ctx.beginPath();ctx.arc(x,y,6.5,0,2*Math.PI);ctx.stroke();}});
+}
+function animate(t){frame=0;if(!running||document.hidden)return;if(last&&!drag)lon=(lon+Math.min(t-last,48)*.0065)%360;last=t;paint(t);frame=requestAnimationFrame(animate);}
+function refresh(){cancelAnimationFrame(frame);frame=0;last=0;spin.textContent=running?'Pause rotation':'Play rotation';paint(performance.now());if(running&&!document.hidden)frame=requestAnimationFrame(animate);}
+function resize(){const b=canvas.getBoundingClientRect();w=b.width;h=b.height;if(!w||!h)return;const d=Math.min(devicePixelRatio||1,2);canvas.width=Math.round(w*d);canvas.height=Math.round(h*d);ctx.setTransform(d,0,0,d,0,0);cx=w/2;cy=h/2;rr=Math.min(w,h)*.39;paint(performance.now());}
+function rotate(dx,dy){lon=(lon+dx)%360;lat=Math.max(-78,Math.min(78,lat+dy));paint(performance.now());}
+spin.disabled=reset.disabled=false;
+spin.addEventListener('click',()=>{running=!running;refresh();});
+reset.addEventListener('click',()=>{lon=defaultLon;lat=defaultLat;refresh();});
+canvas.addEventListener('pointerdown',e=>{if(!e.isPrimary||e.button!==0)return;drag=[e.pointerId,e.clientX,e.clientY];canvas.setPointerCapture(e.pointerId);});
+canvas.addEventListener('pointermove',e=>{if(drag&&drag[0]===e.pointerId){rotate((drag[1]-e.clientX)*.32,(e.clientY-drag[2])*.32);drag=[e.pointerId,e.clientX,e.clientY];}});
+for(const name of ['pointerup','pointercancel','lostpointercapture'])canvas.addEventListener(name,e=>{if(drag?.[0]===e.pointerId)drag=null;});
+canvas.addEventListener('keydown',e=>{const step={ArrowLeft:[-8,0],ArrowRight:[8,0],ArrowUp:[0,8],ArrowDown:[0,-8]}[e.key];if(step){e.preventDefault();rotate(...step);}});
+document.addEventListener('visibilitychange',refresh);
+motion.addEventListener('change',e=>{running=!e.matches;refresh();});
+new ResizeObserver(resize).observe(canvas);resize();refresh();
+}
+</script>
+</body>
+</html>
